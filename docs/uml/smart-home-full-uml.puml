@@ -3,7 +3,7 @@
 title Smart Home Automation System - Full UML Class Diagram
 
 left to right direction
-scale 2
+scale max 3000 width
 !pragma layout smetana
 
 skinparam classAttributeIconSize 0
@@ -153,6 +153,20 @@ package "com.smarthome" {
                 interface DeviceEventPublisher {
                     +notifyDeviceChanged(event: DeviceEvent): void
                 }
+
+        class DeviceEvent <<record>> {
+            +id: String
+            +name: String
+            +on: boolean
+            +temperature: Double
+            +type: Type
+        }
+
+        class ObserverFailure <<record>> {
+            +event: DeviceEvent
+            +cause: RuntimeException
+        }
+
             }
         }
 
@@ -243,20 +257,8 @@ Main ..> SmartHomeFacade : uses
 Main ..> DeviceEventManager : uses
 Main ..> AutomationContext : uses
 
-class DeviceEvent <<record>> {
-    +id: String
-    +name: String
-    +on: boolean
-    +temperature: Double
-    +type: Type
-}
-
 DeviceEventPublisher ..> DeviceEvent : event
 
-class ObserverFailure <<record>> {
-    +event: DeviceEvent
-    +cause: RuntimeException
-}
 DeviceEventManager ..> ObserverFailure : collects
 DeviceObserver ..> DeviceEvent : receives
 

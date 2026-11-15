@@ -107,24 +107,29 @@ src/
 │                   │   ├── DeviceEventManager.java
 │                   │   ├── DeviceObserver.java
 │                   │   └── events/
-│                   │       └── DeviceEventPublisher.java
+│                   │       ├── DeviceEvent.java
+│                   │       ├── DeviceEventPublisher.java
+│                   │       └── ObserverFailure.java
 │                   └── strategy/
 │                       ├── AutomationContext.java
 │                       ├── AutomationStrategy.java
 │                       ├── AwayModeStrategy.java
 │                       └── HomeModeStrategy.java
 └── test/
-    └── java/
-        └── com/
-            └── smarthome/
-                ├── AutomationTest.java
-                ├── builder/
-                │   └── SmartHomeBuilderTest.java
-                ├── factory/
-                │   └── FactoryMethodTest.java
-                └── integration/
-                    ├── AdapterFacadeIntegrationTest.java
-                    └── FacadeObserverIntegrationTest.java
+    ├── README.md
+    └── java/com/smarthome/
+        ├── patterns/
+        │   ├── adapter/AdapterTest.java
+        │   ├── builder/BuilderTest.java
+        │   ├── facade/
+        │   │   ├── FacadeTest.java
+        │   │   └── control/SmartHomeControllerTest.java
+        │   ├── factory/
+        │   │   ├── FactoryMethodTest.java
+        │   │   └── device/SmartDeviceTest.java
+        │   ├── observer/ObserverTest.java
+        │   └── strategy/StrategyTest.java
+        └── integration/SmartHomeIntegrationTest.java
 ```
 
 ## Running and Testing
@@ -137,7 +142,9 @@ mvn compile
 java -cp target/classes com.smarthome.Main
 ```
 
-The suite contains 30 tests. Observer events are immutable `DeviceEvent` records with
+The suite contains 45 tests in 9 classes. Each design pattern has its own test class; supporting device/controller checks and integration scenarios are separate. See [the test guide](src/test/README.md) for responsibilities and commands.
+
+Observer events are immutable `DeviceEvent` records with
 `POWER_CHANGED` and `TEMPERATURE_CHANGED` types. A thermostat event includes its
 temperature at the time of the change; other device events have a null temperature.
 Use `SmartHomeController.setTemperature()` or the facade to publish setpoint changes.
@@ -147,7 +154,3 @@ Direct device mutations do not publish events.
 from subscribers are available through `drainFailures()` and do not interrupt modes.
 Main prints any collected failures to stderr. Device command errors still propagate;
 there is no rollback. The event manager is designed for single-threaded use.
-
-The package tree above shows the original core classes. Additional event records are
-`observer/events/DeviceEvent.java` and `observer/events/ObserverFailure.java`; regression
-tests are in `integration/ObserverResilienceTest.java`.

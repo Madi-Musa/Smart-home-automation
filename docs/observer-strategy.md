@@ -247,7 +247,13 @@ The `Main.java` class demonstrates:
 
 ### JUnit Testing
 
-The project contains 30 JUnit tests covering the design patterns and their integration.
+Observer checks are in `src/test/java/com/smarthome/patterns/observer/ObserverTest.java`.
+Strategy checks are in `src/test/java/com/smarthome/patterns/strategy/StrategyTest.java`.
+Controller checks are in `patterns/facade/control/SmartHomeControllerTest.java`;
+shared scenarios are in `integration/SmartHomeIntegrationTest.java`.
+See [the test guide](../src/test/README.md) for all nine classes.
+
+The project contains 45 JUnit tests in 9 classes covering the design patterns and their integration.
 
 Observer and Strategy tests verify:
 
@@ -293,6 +299,7 @@ classDiagram
     }
 
     class DeviceEventManager {
+        +drainFailures() List~ObserverFailure~
         +subscribe(DeviceObserver)
         +unsubscribe(DeviceObserver)
         +notifyDeviceChanged(DeviceEvent)
@@ -336,6 +343,24 @@ classDiagram
     SmartHomeFacade --> SmartHome
     SmartHomeFacade --> SmartHomeController
 
+    class DeviceEvent {
+        <<record>>
+        +id() String
+        +name() String
+        +on() boolean
+        +temperature() Double
+        +type() Type
+    }
+
+    class ObserverFailure {
+        <<record>>
+        +event() DeviceEvent
+        +cause() RuntimeException
+    }
+
+    DeviceEventPublisher --> DeviceEvent
+    DeviceObserver --> DeviceEvent
+    DeviceEventManager --> ObserverFailure
     DeviceEventPublisher <|.. DeviceEventManager
     DeviceEventManager o-- DeviceObserver
     DeviceObserver <|.. ConsoleDeviceObserver
@@ -429,7 +454,9 @@ src/main/java/com/smarthome/
     │   ├── DeviceEventManager.java
     │   ├── ConsoleDeviceObserver.java
     │   └── events/
-    │       └── DeviceEventPublisher.java
+    │       ├── DeviceEvent.java
+    │       ├── DeviceEventPublisher.java
+    │       └── ObserverFailure.java
     └── strategy/
         ├── AutomationStrategy.java
         ├── AutomationContext.java

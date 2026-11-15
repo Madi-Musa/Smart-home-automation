@@ -107,6 +107,15 @@ package "observer" {
         interface DeviceEventPublisher {
             +notifyDeviceChanged(event: DeviceEvent): void
         }
+
+        class DeviceEvent <<record>> {
+            +id: String
+            +name: String
+            +on: boolean
+            +temperature: Double
+            +type: Type
+        }
+
     }
 }
 
@@ -126,14 +135,6 @@ SmartHomeFacade ..> Thermostat : night mode
 
 DefaultSmartHomeController --> SmartHome : manages
 DefaultSmartHomeController --> DeviceEventPublisher : notifies
-
-class DeviceEvent <<record>> {
-    +id: String
-    +name: String
-    +on: boolean
-    +temperature: Double
-    +type: Type
-}
 
 DeviceEventPublisher ..> DeviceEvent : event
 

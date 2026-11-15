@@ -1,18 +1,18 @@
-package com.smarthome.factory;
+package com.smarthome.patterns.factory;
 
 import com.smarthome.patterns.factory.device.SmartDevice;
 import com.smarthome.patterns.factory.device.SmartLight;
 import com.smarthome.patterns.factory.device.Thermostat;
-import com.smarthome.patterns.factory.DeviceFactory;
-import com.smarthome.patterns.factory.SmartLightFactory;
-import com.smarthome.patterns.factory.ThermostatFactory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("Factory Method: creating smart devices")
 class FactoryMethodTest {
 
     @Test
+    @DisplayName("Should Create Smart Light")
     void shouldCreateSmartLight() {
         DeviceFactory factory = new SmartLightFactory();
 
@@ -27,6 +27,7 @@ class FactoryMethodTest {
     }
 
     @Test
+    @DisplayName("Should Create Thermostat")
     void shouldCreateThermostat() {
         DeviceFactory factory = new ThermostatFactory();
 
@@ -41,6 +42,7 @@ class FactoryMethodTest {
     }
 
     @Test
+    @DisplayName("Should Create And Turn On Device")
     void shouldCreateAndTurnOnDevice() {
         DeviceFactory factory = new SmartLightFactory();
 
