@@ -4,6 +4,7 @@ title Observer and Strategy - UML Class Diagram
 
 left to right direction
 scale 2
+!pragma layout smetana
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -42,6 +43,7 @@ package "facade" {
         interface SmartHomeController {
             +turnOn(deviceId: String): void
             +turnOff(deviceId: String): void
+            +setTemperature(deviceId: String, temperature: double): void
             +getDevices(): List<SmartDevice>
         }
 
@@ -50,6 +52,7 @@ package "facade" {
             -publisher: DeviceEventPublisher
             +turnOn(deviceId: String): void
             +turnOff(deviceId: String): void
+            +setTemperature(deviceId: String, temperature: double): void
             -setPower(deviceId: String, on: boolean): void
             +getDevices(): List<SmartDevice>
         }
@@ -59,24 +62,25 @@ package "facade" {
 package "observer" {
 
     interface DeviceObserver {
-        +onDeviceChanged(device: SmartDevice): void
+        +onDeviceChanged(event: DeviceEvent): void
     }
 
     class DeviceEventManager {
         -observers: Set<DeviceObserver>
+        +drainFailures(): List<ObserverFailure>
         +subscribe(observer: DeviceObserver): void
         +unsubscribe(observer: DeviceObserver): void
-        +notifyDeviceChanged(device: SmartDevice): void
+        +notifyDeviceChanged(event: DeviceEvent): void
     }
 
     class ConsoleDeviceObserver {
-        +onDeviceChanged(device: SmartDevice): void
+        +onDeviceChanged(event: DeviceEvent): void
     }
 
     package "events" {
 
         interface DeviceEventPublisher {
-            +notifyDeviceChanged(device: SmartDevice): void
+            +notifyDeviceChanged(event: DeviceEvent): void
         }
     }
 }
@@ -121,7 +125,7 @@ ConsoleDeviceObserver ..|> DeviceObserver
 
 DeviceEventManager "1" o-- "0..*" DeviceObserver : subscribers
 
-DeviceEventPublisher ..> SmartDevice : reports changes
+DeviceEventPublisher ..> DeviceEvent : publishes snapshots
 
 ' Strategy relationships
 
@@ -132,5 +136,22 @@ AutomationContext --> AutomationStrategy : selected strategy
 AutomationContext --> SmartHomeController : controls
 
 AutomationStrategy ..> SmartHomeController : applies actions
+
+class DeviceEvent <<record>> {
+    +id: String
+    +name: String
+    +on: boolean
+    +temperature: Double
+    +type: Type
+}
+
+DeviceEventPublisher ..> DeviceEvent : event
+
+class ObserverFailure <<record>> {
+    +event: DeviceEvent
+    +cause: RuntimeException
+}
+DeviceEventManager ..> ObserverFailure : collects
+DeviceObserver ..> DeviceEvent : receives
 
 @enduml

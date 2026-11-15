@@ -34,9 +34,9 @@ class FacadeObserverIntegrationTest {
         DeviceEventManager events = new DeviceEventManager();
         List<String> notifications = new ArrayList<>();
 
-        events.subscribe(device ->
+        events.subscribe(event ->
                 notifications.add(
-                        device.getId() + ":" + device.isOn()
+                        event.id() + ":" + event.type() + ":" + event.on()
                 )
         );
 
@@ -55,9 +55,10 @@ class FacadeObserverIntegrationTest {
 
         assertEquals(
                 List.of(
-                        "L01:true",
-                        "L01:false",
-                        "T01:true"
+                        "L01:POWER_CHANGED:true",
+                        "L01:POWER_CHANGED:false",
+                        "T01:POWER_CHANGED:true",
+                        "T01:TEMPERATURE_CHANGED:true"
                 ),
                 notifications
         );

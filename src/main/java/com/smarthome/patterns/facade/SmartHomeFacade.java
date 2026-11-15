@@ -52,6 +52,11 @@ public class SmartHomeFacade implements SmartHomeController {
     }
 
     @Override
+    public void setTemperature(String deviceId, double temperature) {
+        controller.setTemperature(deviceId, temperature);
+    }
+
+    @Override
     public List<SmartDevice> getDevices() {
         return controller.getDevices();
     }
@@ -80,6 +85,6 @@ public class SmartHomeFacade implements SmartHomeController {
 
         controller.turnOff(deviceToTurnOffId);
         controller.turnOn(thermostatId);
-        thermostat.setTemperature(NIGHT_TEMPERATURE);
+        controller.setTemperature(thermostatId, NIGHT_TEMPERATURE);
     }
 }

@@ -2,11 +2,11 @@ package com.smarthome;
 
 import com.smarthome.patterns.builder.SmartHome;
 import com.smarthome.patterns.facade.control.DefaultSmartHomeController;
-import com.smarthome.patterns.factory.device.SmartDevice;
 import com.smarthome.patterns.factory.device.SmartLight;
 import com.smarthome.patterns.factory.device.Thermostat;
 import com.smarthome.patterns.observer.DeviceEventManager;
 import com.smarthome.patterns.observer.DeviceObserver;
+import com.smarthome.patterns.observer.events.DeviceEvent;
 import com.smarthome.patterns.strategy.*;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ class AutomationTest {
     @Test
     void runtimeStrategySwitchChangesDevicesAndNotifiesObservers() {
         List<String> changes = new ArrayList<>();
-        events.subscribe(device -> changes.add(device.getId() + ":" + device.isOn()));
+        events.subscribe(event -> changes.add(event.id() + ":" + event.on()));
         var context = new AutomationContext(controller, new HomeModeStrategy());
         context.execute();
         assertTrue(light.isOn());
@@ -56,7 +56,7 @@ class AutomationTest {
     void callbackCanUnsubscribeWithoutSkippingOtherObservers() {
         AtomicInteger calls = new AtomicInteger();
         DeviceObserver selfRemoving = new DeviceObserver() {
-            public void onDeviceChanged(SmartDevice device) { events.unsubscribe(this); }
+            public void onDeviceChanged(DeviceEvent event) { events.unsubscribe(this); }
         };
         events.subscribe(selfRemoving);
         events.subscribe(device -> calls.incrementAndGet());
@@ -70,8 +70,12 @@ class AutomationTest {
         AtomicInteger calls = new AtomicInteger();
         events.subscribe(device -> { throw new IllegalArgumentException("Failed subscriber"); });
         events.subscribe(device -> calls.incrementAndGet());
-        var failure = assertThrows(IllegalStateException.class, () -> controller.turnOn("light"));
-        assertEquals(1, failure.getSuppressed().length);
+        assertDoesNotThrow(() -> controller.turnOn("light"));
+        var failures = events.drainFailures();
+        assertEquals(1, failures.size());
+        assertEquals("light", failures.getFirst().event().id());
+        assertInstanceOf(IllegalArgumentException.class, failures.getFirst().cause());
+        assertTrue(events.drainFailures().isEmpty());
         assertEquals(1, calls.get());
         assertTrue(light.isOn());
     }

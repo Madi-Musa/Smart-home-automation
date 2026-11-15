@@ -9,5 +9,7 @@ public interface SmartHomeController {
 
     void turnOff(String deviceId);
 
+    void setTemperature(String deviceId, double temperature);
+
     List<SmartDevice> getDevices();
 }

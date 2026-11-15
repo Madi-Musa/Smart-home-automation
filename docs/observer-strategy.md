@@ -35,7 +35,7 @@ The provided Final Project Defense Requirements document does not specify an exa
 
 The Observer pattern establishes a one-to-many relationship between an event publisher and its subscribers.
 
-When a device's power state changes through the controller, subscribed observers receive a notification.
+When power or temperature changes through the controller, subscribers receive an immutable DeviceEvent snapshot.
 
 ### Implementation
 
@@ -53,8 +53,8 @@ The Observer pattern consists of the following components:
 2. A device is turned on or off through `DefaultSmartHomeController`.
 3. The controller checks the device's current power state.
 4. If the state needs to change, the controller updates the device.
-5. The controller calls `notifyDeviceChanged()` on the event publisher.
-6. `DeviceEventManager` notifies all subscribed observers.
+5. The controller captures a `DeviceEvent` and calls `notifyDeviceChanged()` on the event publisher.
+6. `DeviceEventManager` queues the event and notifies its subscriber snapshot in order. Nested events are delivered after the current event reaches every subscriber.
 7. `ConsoleDeviceObserver` displays the updated device status.
 
 ### Observer Features
@@ -65,20 +65,23 @@ The Observer pattern consists of the following components:
 - Repeated `turnOn()` or `turnOff()` operations do not generate unnecessary events when the device is already in the requested state.
 - The subscriber collection is copied before notification delivery, allowing an observer to unsubscribe during a callback.
 - If one observer throws a `RuntimeException`, the remaining observers are still notified.
-- Observer failures are collected as suppressed exceptions and reported through an `IllegalStateException`.
-- The device state may already have changed before an observer exception is reported.
+- Observer runtime failures are stored as `ObserverFailure` records. They do not interrupt device commands or other subscribers.
+- `drainFailures()` returns an immutable list of failures and clears the collected errors. Main reports these failures after the demo.
+- Each event contains the device ID, name, power state, optional thermostat temperature and change type.
+- The queue preserves event order when an observer changes a device from a callback.
+- Temperature changes made through `SmartHomeController.setTemperature()` publish a separate event; repeated setpoints do not.
 
 ### Current Limitations
 
 The implementation uses synchronous notifications and is designed for single-threaded operation.
 
-Observers receive references to device objects rather than historical snapshots of their previous states.
+Observers receive immutable event snapshots rather than mutable device references. The snapshot describes the state when the event occurred, which may differ from the current device state.
 
 Direct device modifications through `SmartDevice` do not automatically generate notifications.
 
-Changing the thermostat temperature does not currently publish a separate event.
+Calling `Thermostat.setTemperature()` directly bypasses notification delivery. Use the controller or facade to publish a temperature event.
 
-For monitored power-state changes, devices should be controlled through `SmartHomeController`.
+For monitored power and temperature changes, devices should be controlled through `SmartHomeController`.
 
 Integration with real temperature sensors, motion sensors, and asynchronous event processing can be considered as future improvements.
 
@@ -152,7 +155,7 @@ The completed application also uses `SmartHomeFacade`, which implements the `Sma
 
 ### Error Handling
 
-If an automation operation throws an exception, the current strategy execution stops.
+Runtime exceptions from observers are collected separately; Home, Away and Night modes continue. Call `drainFailures()` to inspect them. Actual device command failures still stop execution and propagate to the caller.
 
 The implementation does not provide transactional rollback. Device changes completed before the exception remain applied.
 
@@ -244,7 +247,7 @@ The `Main.java` class demonstrates:
 
 ### JUnit Testing
 
-The project contains JUnit tests covering the design patterns and their integration.
+The project contains 30 JUnit tests covering the design patterns and their integration.
 
 Observer and Strategy tests verify:
 
@@ -254,7 +257,10 @@ Observer and Strategy tests verify:
 - Prevention of duplicate notifications.
 - Observer subscription and unsubscription.
 - Unsubscribing during a notification callback.
-- Handling exceptions thrown by observers.
+- Handling exceptions thrown by observers without interrupting Home, Away or Night mode.
+- Immutable state snapshots and ordered nested events, including a chain of 2,001 events.
+- Temperature-change events, unchanged setpoints and invalid temperature commands.
+- Validation of night-mode arguments before device changes.
 - Implementing custom automation strategies.
 - Handling an empty smart home.
 - Rejecting unknown device IDs.
@@ -272,27 +278,28 @@ classDiagram
         <<interface>>
         +turnOn(String)
         +turnOff(String)
+        +setTemperature(String, double)
         +getDevices()
     }
 
     class DeviceEventPublisher {
         <<interface>>
-        +notifyDeviceChanged(SmartDevice)
+        +notifyDeviceChanged(DeviceEvent)
     }
 
     class DeviceObserver {
         <<interface>>
-        +onDeviceChanged(SmartDevice)
+        +onDeviceChanged(DeviceEvent)
     }
 
     class DeviceEventManager {
         +subscribe(DeviceObserver)
         +unsubscribe(DeviceObserver)
-        +notifyDeviceChanged(SmartDevice)
+        +notifyDeviceChanged(DeviceEvent)
     }
 
     class ConsoleDeviceObserver {
-        +onDeviceChanged(SmartDevice)
+        +onDeviceChanged(DeviceEvent)
     }
 
     class AutomationStrategy {
@@ -316,6 +323,7 @@ classDiagram
     class SmartHomeFacade {
         +turnOn(String)
         +turnOff(String)
+        +setTemperature(String, double)
         +getDevices()
         +activateNightMode(String, String)
     }
@@ -442,7 +450,6 @@ The current implementation supports smart device creation, centralized control, 
 Potential future improvements include:
 
 - Integration with real smart home sensors.
-- Temperature-change notifications.
 - Motion detection events.
 - Additional automation strategies.
 - A graphical user interface.

@@ -2,6 +2,8 @@ package com.smarthome.patterns.facade.control;
 
 import com.smarthome.patterns.builder.SmartHome;
 import com.smarthome.patterns.factory.device.SmartDevice;
+import com.smarthome.patterns.factory.device.Thermostat;
+import com.smarthome.patterns.observer.events.DeviceEvent;
 import com.smarthome.patterns.observer.events.DeviceEventPublisher;
 import java.util.List;
 import java.util.Objects;
@@ -35,7 +37,20 @@ public final class DefaultSmartHomeController implements SmartHomeController {
         } else {
             device.turnOff();
         }
-        publisher.notifyDeviceChanged(device);
+        publisher.notifyDeviceChanged(DeviceEvent.powerChanged(device));
+    }
+
+    @Override
+    public void setTemperature(String deviceId, double temperature) {
+        SmartDevice device = home.getDeviceById(Objects.requireNonNull(deviceId, "deviceId"));
+        if (!(device instanceof Thermostat thermostat)) {
+            throw new IllegalArgumentException("Device is not a thermostat: " + deviceId);
+        }
+        if (thermostat.getTemperature() == temperature) {
+            return;
+        }
+        thermostat.setTemperature(temperature);
+        publisher.notifyDeviceChanged(DeviceEvent.temperatureChanged(thermostat));
     }
 
     @Override

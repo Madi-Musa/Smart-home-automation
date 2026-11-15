@@ -1,8 +1,7 @@
 package com.smarthome.patterns.observer.events;
 
-import com.smarthome.patterns.factory.device.SmartDevice;
-
+@FunctionalInterface
 public interface DeviceEventPublisher {
 
-    void notifyDeviceChanged(SmartDevice device);
+    void notifyDeviceChanged(DeviceEvent event);
 }

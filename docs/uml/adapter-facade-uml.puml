@@ -4,6 +4,7 @@ title Adapter and Facade - UML Class Diagram
 
 left to right direction
 scale 2
+!pragma layout smetana
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -73,6 +74,7 @@ package "facade" {
         -controller: SmartHomeController
         +turnOn(deviceId: String): void
         +turnOff(deviceId: String): void
+            +setTemperature(deviceId: String, temperature: double): void
         +getDevices(): List<SmartDevice>
         +activateNightMode(deviceId: String, thermostatId: String): void
     }
@@ -82,6 +84,7 @@ package "facade" {
         interface SmartHomeController {
             +turnOn(deviceId: String): void
             +turnOff(deviceId: String): void
+            +setTemperature(deviceId: String, temperature: double): void
             +getDevices(): List<SmartDevice>
         }
 
@@ -90,6 +93,7 @@ package "facade" {
             -publisher: DeviceEventPublisher
             +turnOn(deviceId: String): void
             +turnOff(deviceId: String): void
+            +setTemperature(deviceId: String, temperature: double): void
             -setPower(deviceId: String, on: boolean): void
             +getDevices(): List<SmartDevice>
         }
@@ -101,7 +105,7 @@ package "observer" {
     package "events" {
 
         interface DeviceEventPublisher {
-            +notifyDeviceChanged(device: SmartDevice): void
+            +notifyDeviceChanged(event: DeviceEvent): void
         }
     }
 }
@@ -117,9 +121,20 @@ DefaultSmartHomeController ..|> SmartHomeController
 
 SmartHomeFacade --> SmartHome : manages
 SmartHomeFacade --> SmartHomeController : delegates
+SmartHomeFacade ..|> SmartHomeController
 SmartHomeFacade ..> Thermostat : night mode
 
 DefaultSmartHomeController --> SmartHome : manages
 DefaultSmartHomeController --> DeviceEventPublisher : notifies
+
+class DeviceEvent <<record>> {
+    +id: String
+    +name: String
+    +on: boolean
+    +temperature: Double
+    +type: Type
+}
+
+DeviceEventPublisher ..> DeviceEvent : event
 
 @enduml

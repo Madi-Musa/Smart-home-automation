@@ -115,6 +115,10 @@ public class Main {
         System.out.println("\n=== Observer Unsubscribed ===");
         facade.turnOn("L01");
 
+        events.drainFailures().forEach(failure -> System.err.printf(
+                "[Observer failure] %s: %s%n",
+                failure.event().id(), failure.cause().getMessage()));
+
         System.out.println("\n=== Demo Completed ===");
     }
 }
